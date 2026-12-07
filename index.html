@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="SHABIR REAL RACING 3D - mobile 3D racing game">
+<link rel="manifest" href="manifest.webmanifest">
+<title>SHABIR REAL RACING 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
+.panel{background:#07111dcc;border:1px solid #ffffff25;border-radius:13px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0005}
+.brand{font-weight:900;font-size:13px;letter-spacing:1px}.sub{font-size:10px;color:#a9bdd4;margin-top:3px}
+#speed{font-size:27px;font-weight:900;line-height:1}#unit{font-size:9px;color:#a9bdd4}
+#stats{position:fixed;top:85px;left:12px;display:flex;gap:7px;pointer-events:none}
+.stat{font-size:11px;color:#dce9f7}.stat b{display:block;color:#fff;font-size:14px;margin-top:3px}
+#message{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900;font-size:clamp(22px,6vw,42px);text-shadow:0 4px 15px #000;pointer-events:none;white-space:nowrap}
+#message small{display:block;font-size:12px;color:#d7e5f5;margin-top:8px;font-weight:500}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 16px;gap:12px}
+.group{display:flex;gap:10px;align-items:end}
+.ctrl{width:64px;height:64px;border-radius:18px;border:1px solid #ffffff55;background:#101d31cc;color:white;font-size:23px;font-weight:900;box-shadow:0 5px 15px #0007;touch-action:none}
+.ctrl:active,.ctrl.active{background:#e64b36}
+.ctrl.small{width:58px;height:52px;font-size:12px}
+#gas{height:82px;width:70px;background:#138b59dd}#nitro{background:#1765cddd}
+#help{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);font-size:10px;color:#dce8f4;background:#07111dbb;padding:6px 10px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#start{position:fixed;inset:0;background:linear-gradient(#06101dcc,#06101df2);display:flex;align-items:center;justify-content:center;padding:22px}
+.card{width:min(440px,100%);background:#101b2d;border:1px solid #ffffff26;border-radius:22px;padding:22px;text-align:center;box-shadow:0 20px 70px #0009}
+.logo{font-size:clamp(25px,7vw,36px);font-weight:1000;letter-spacing:1px;line-height:1.05}.logo span{color:#ff5a42}
+.card p{color:#b7c7dc;font-size:13px;line-height:1.5}
+#play{border:0;border-radius:13px;padding:15px 25px;background:linear-gradient(90deg,#f04b36,#ff8a3d);color:#fff;font-weight:900;font-size:16px;width:100%;margin-top:10px}
+.note{font-size:10px!important;color:#8297b1!important}
+@media(min-width:800px){.ctrl{width:76px;height:76px}#controls{padding:0 5vw}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="top">
+ <div class="panel"><div class="brand">SHABIR <span style="color:#ff684c">REAL RACING</span></div><div class="sub">3D • VERSION 1.0</div></div>
+ <div class="panel" style="text-align:right"><div id="speed">0</div><div id="unit">KM/H</div></div>
+</div>
+<div id="stats">
+ <div class="panel stat">DISTANCE<b id="distance">0 m</b></div>
+ <div class="panel stat">RACE<b id="race">READY</b></div>
+ <div class="panel stat">NITRO<b id="nitrostat">100%</b></div>
+</div>
+<div id="message"> </div>
+<div id="help">◀ / ▶ STEER · GAS TO ACCELERATE · NITRO BOOST</div>
+<div id="controls">
+ <div class="group">
+  <button class="ctrl" id="left" aria-label="Steer left">◀</button>
+  <button class="ctrl" id="right" aria-label="Steer right">▶</button>
+ </div>
+ <div class="group">
+  <button class="ctrl small" id="brake">BRAKE</button>
+  <button class="ctrl small" id="nitro">NITRO</button>
+  <button class="ctrl" id="gas">▲</button>
+ </div>
+</div>
+<div id="start">
+ <div class="card">
+  <div class="logo">SHABIR <span>REAL RACING</span> 3D</div>
+  <p>Drive your sports car through the city highway, avoid traffic and race against an AI rival. This is the playable mobile Version 1 starter build.</p>
+  <p>Use the on-screen controls or arrow keys. Landscape mode is recommended.</p>
+  <button id="play">START RACING</button>
+  <p class="note">Offline single-player • 3D WebGL • Online multiplayer is planned for a later server-enabled version.</p>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87b7dc);
+scene.fog=new THREE.Fog(0x87b7dc,90,360);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
+camera.position.set(0,5,11);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xd9edff,0x536044,2.0));
+const sun=new THREE.DirectionalLight(0xfff0d6,2.3);
+sun.position.set(-35,65,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+
+const mat=(color,roughness=.7,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const asphalt=mat(0x30343a), grass=mat(0x477448), lineMat=mat(0xf2f2e8), curbMat=mat(0xc83d32);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(22,650),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.08,-250);road.receiveShadow=true;scene.add(road);
+const field=new THREE.Mesh(new THREE.PlaneGeometry(500,700),grass);field.rotation.x=-Math.PI/2;field.position.set(0,-.18,-250);field.receiveShadow=true;scene.add(field);
+for(let x of [-10.5,10.5]){
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(.22,.08,650),lineMat);edge.position.set(x,.01,-250);scene.add(edge);
+}
+for(let z=20;z>-600;z-=12){
+ const dash=new THREE.Mesh(new THREE.BoxGeometry(.18,.025,5),lineMat);dash.position.set(0,.015,z);scene.add(dash);
+}
+for(let x of [-11.2,11.2]){
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(.65,.16,650),curbMat);curb.position.set(x,-.01,-250);scene.add(curb);
+}
+const buildingMats=[0x77899b,0x9c8c7b,0x536a7c,0xb1a18d,0x596b70].map(c=>mat(c));
+for(let side of [-1,1]){
+ for(let i=0;i<48;i++){
+  const h=8+Math.random()*27,w=5+Math.random()*8,d=7+Math.random()*10;
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[i%buildingMats.length]);
+  b.position.set(side*(19+Math.random()*24),h/2-0.15,-i*13-15-Math.random()*8);
+  b.castShadow=true;b.receiveShadow=true;scene.add(b);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.7,.25,d*.7),mat(0x3c4852));roof.position.set(b.position.x,h-.1,b.position.z);scene.add(roof);
+ }
+}
+// Distant hills
+for(let i=0;i<18;i++){const hill=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(0x66866f));hill.scale.set(18+Math.random()*18,8+Math.random()*12,22);hill.position.set((Math.random()-.5)*180,2,-130-i*27);scene.add(hill);}
+
+function makeCar(color=0xe63d2e){
+ const car=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.1),mat(color,.28,.55));body.position.y=.72;body.castShadow=true;car.add(body);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.15),mat(color,.25,.45));hood.position.set(0,1.03,-1.25);car.add(hood);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.8),mat(0x182c3d,.18,.4));cabin.position.set(0,1.32,.15);cabin.castShadow=true;car.add(cabin);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.45,.12,1.2),mat(color,.25,.4));roof.position.set(0,1.72,.18);car.add(roof);
+ const wheelMat=mat(0x101216,.9),rim=mat(0x9daab5,.25,.8);
+ for(let x of [-1.04,1.04])for(let z of [-1.3,1.3]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),wheelMat);w.rotation.z=Math.PI/2;w.position.set(x,.43,z);w.castShadow=true;car.add(w);
+  const r=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.3,12),rim);r.rotation.z=Math.PI/2;r.position.copy(w.position);car.add(r);
+ }
+ const lampMat=new THREE.MeshBasicMaterial({color:0xfff2c7});
+ for(let x of [-.65,.65]){const l=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.05),lampMat);l.position.set(x,.82,-2.08);car.add(l);}
+ return car;
+}
+const player=makeCar(0xe83e30);player.position.set(0,0,5);scene.add(player);
+const rival=makeCar(0x176bd1);rival.scale.setScalar(.94);rival.position.set(3,0,-34);scene.add(rival);
+
+const traffic=[];
+for(let i=0;i<7;i++){
+ const c=makeCar([0xe7c43a,0xeeeeee,0x26a36b,0x9b58b5][i%4]);
+ c.scale.setScalar(.78);c.position.set([-6,-2,2,6][i%4],0,-65-i*68);scene.add(c);traffic.push(c);
+}
+let started=false, speed=0, distance=0, nitro=100, steer=0, gas=false, brake=false, boosting=false;
+const keys={};
+function bindHold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);fn(true);});for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>fn(false));}
+bindHold('left',v=>keys.left=v);bindHold('right',v=>keys.right=v);bindHold('gas',v=>gas=v);bindHold('brake',v=>brake=v);bindHold('nitro',v=>boosting=v);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='ArrowUp')gas=true;if(e.key===' ')boosting=true;});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='ArrowUp')gas=false;if(e.key===' ')boosting=false;});
+const speedEl=document.getElementById('speed'),distEl=document.getElementById('distance'),nitroEl=document.getElementById('nitrostat'),raceEl=document.getElementById('race'),msg=document.getElementById('message');
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';msg.innerHTML='GO!<small>Beat the blue rival car</small>';setTimeout(()=>msg.textContent='',1600);};
+function resetTraffic(){for(let i=0;i<traffic.length;i++){traffic[i].position.z=-65-i*68;traffic[i].position.x=[-6,-2,2,6][i%4];}}
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ if(started){
+  const steerLeft=keys.left||keys.arrowleft||keys.a,steerRight=keys.right||keys.arrowright||keys.d;
+  steer=(steerRight?1:0)-(steerLeft?1:0);
+  if(gas||keys.arrowup||keys.w)speed=Math.min(190,speed+65*dt);
+  else speed=Math.max(0,speed-16*dt);
+  if(brake||keys.arrowdown||keys.s)speed=Math.max(0,speed-115*dt);
+  if(boosting&&nitro>0&&speed>10){speed=Math.min(240,speed+95*dt);nitro=Math.max(0,nitro-27*dt);}
+  else nitro=Math.min(100,nitro+7*dt);
+  player.position.x+=steer*(4.2+speed*.018)*dt;
+  player.position.x=Math.max(-8.5,Math.min(8.5,player.position.x));
+  player.rotation.z=-steer*.10;
+  const move=speed*.105*dt;
+  distance+=move*10;
+  rival.position.z+=move*.88;
+  if(rival.position.z>12){rival.position.z=-260;rival.position.x=(Math.random()-.5)*12;raceEl.textContent='RIVAL PASSED';}
+  for(const c of traffic){c.position.z+=move;if(c.position.z>18){c.position.z=-430-Math.random()*80;c.position.x=(Math.random()-.5)*15;}}
+  for(const c of traffic){if(Math.abs(c.position.z-player.position.z)<2.8&&Math.abs(c.position.x-player.position.x)<1.8){speed*=.965;}}
+  if(Math.abs(player.position.x)>8.1)speed=Math.max(0,speed-30*dt);
+  camera.position.x+=(player.position.x*.42-camera.position.x)*Math.min(1,dt*3);
+  camera.position.y=4.9;camera.position.z=11.5;
+  camera.lookAt(player.position.x*.35,.8,-5);
+  speedEl.textContent=Math.round(speed);distEl.textContent=Math.floor(distance)+' m';nitroEl.textContent=Math.round(nitro)+'%';
+ }
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
